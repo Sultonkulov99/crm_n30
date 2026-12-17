@@ -2,7 +2,6 @@ import { ApiProperty } from "@nestjs/swagger"
 import { Transform, Type } from "class-transformer"
 import { IsArray, IsDateString, IsEmail, IsEnum, IsInt, IsOptional, IsPhoneNumber, IsString, MinLength } from "class-validator"
 import { Gender, Roles } from "generated/prisma/enums"
-import { number } from "yup"
 
 export class CreateTeacherDto {
     @ApiProperty()

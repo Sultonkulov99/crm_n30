@@ -1,6 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger"
 import { IsArray, IsDecimal, IsNumber, IsString } from "class-validator"
-import { number } from "yup"
 
 export class CreateCourseDto {
     @ApiProperty()
@@ -23,7 +22,7 @@ export class CreateCourseDto {
     @IsString()
     description!: string
 
-    @ApiProperty({example:[1,2],type:number})
+    @ApiProperty({example:[1,2],type:Number})
     @IsArray()
     branchIds!: number[]
 }
