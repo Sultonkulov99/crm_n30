@@ -1,0 +1,365 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Gender {
+  male
+  female
+}
+
+enum Status {
+  active
+  inactive
+  freeze
+  delete
+}
+
+enum WeekDays {
+  monday
+  tuesday
+  wednesday
+  thursday
+  friday
+  saturday
+  sunday
+}
+
+enum Roles {
+  superadmin
+  creator
+  admin
+  teacher
+  student
+  parent
+}
+
+enum HomeworkStatus {
+  pending
+  accepted
+  rejected
+}
+
+model Centers {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  status     Status   @default(active)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  branches Branches[]
+  creators Creators[]
+
+  @@map("centers")
+}
+
+model Creators {
+  id         Int      @id @default(autoincrement())
+  fullname   String
+  phone      String   @unique
+  password   String
+  center_id  Int
+  status     Status   @default(active)
+  role       Roles    @default(creator)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  center   Centers    @relation(fields: [center_id], references: [id])
+  teachers Teachers[]
+
+  @@unique([center_id])
+}
+
+model Branches {
+  id         Int      @id @default(autoincrement())
+  center_id  Int
+  name       String
+  phone      String
+  address    String
+  status     Status   @default(active)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  center          Centers          @relation(fields: [center_id], references: [id])
+  rooms           Rooms[]
+  courses         Courses[]
+  teachers        Teachers[]
+  groups          Groups[]
+  students        Students[]
+  staffs          Staff[]
+  teachersGroups  TeachersGroup[]
+  groupStudents   GroupStudents[]
+  lessons         Lesson[]
+  attendances     Attendance[]
+  homework        Homework[]
+  answerHomeworks AnswerHomework[]
+  checkHomeworks  CheckHomework[]
+
+  @@unique([center_id, name])
+  @@unique([name, phone])
+}
+
+model Staff {
+  id         Int      @id @default(autoincrement())
+  branch_id  Int?
+  fullname   String
+  role       Roles
+  phone      String
+  email      String
+  birthdate  DateTime
+  photo      String?
+  password   String
+  status     Status   @default(active)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  branch      Branches?    @relation(fields: [branch_id], references: [id])
+  groups      Groups[]
+  students    Students[]
+  teachers    Teachers[]
+  lessons     Lesson[]
+  attendances Attendance[]
+  homework    Homework[]
+
+  @@unique([branch_id, phone])
+}
+
+model Rooms {
+  id         Int      @id @default(autoincrement())
+  branch_id  Int
+  name       String
+  capacity   Int
+  status     Status   @default(active)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  branch Branches @relation(fields: [branch_id], references: [id])
+  groups Groups[]
+
+  @@unique([branch_id, name])
+}
+
+model Courses {
+  id             Int      @id @default(autoincrement())
+  branch_id      Int
+  name           String
+  duration_hours Int
+  duration_month Int
+  price          Decimal
+  description    String
+  status         Status   @default(active)
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  branch Branches @relation(fields: [branch_id], references: [id])
+  groups Groups[]
+
+  @@unique([branch_id, name])
+}
+
+model Teachers {
+  id         Int      @id @default(autoincrement())
+  branch_id  Int
+  created_by Int?
+  phone      String
+  email      String
+  fullname   String
+  birthdate  DateTime
+  gender     Gender
+  photo      String?
+  password   String
+  status     Status   @default(active)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  branch         Branches        @relation(fields: [branch_id], references: [id])
+  staff          Staff?          @relation(fields: [created_by], references: [id])
+  teachersGroups TeachersGroup[]
+  creators       Creators?       @relation(fields: [creatorsId], references: [id])
+  creatorsId     Int?
+  lessons        Lesson[]
+  attendances    Attendance[]
+  homework       Homework[]
+  checkHomeworks CheckHomework[]
+
+  @@unique([branch_id, phone])
+}
+
+model Groups {
+  id         Int        @id @default(autoincrement())
+  name       String
+  created_by Int
+  branch_id  Int
+  course_id  Int
+  room_id    Int
+  week_days  WeekDays[]
+  start_time String
+  start_date DateTime
+  status     Status     @default(active)
+  created_at DateTime   @default(now())
+  updated_at DateTime   @updatedAt
+
+  branch Branches @relation(fields: [branch_id], references: [id])
+  staff  Staff    @relation(fields: [created_by], references: [id])
+
+  course         Courses         @relation(fields: [course_id], references: [id])
+  room           Rooms           @relation(fields: [room_id], references: [id])
+  teachersGroups TeachersGroup[]
+  groupStudents  GroupStudents[]
+  lessons        Lesson[]
+  attendances    Attendance[]
+
+  @@unique([branch_id, name])
+}
+
+model TeachersGroup {
+  id         Int      @id @default(autoincrement())
+  teacher_id Int
+  group_id   Int
+  branch_id  Int
+  status     Status   @default(active)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  branch  Branches @relation(fields: [branch_id], references: [id])
+  teacher Teachers @relation(fields: [teacher_id], references: [id])
+  group   Groups   @relation(fields: [group_id], references: [id])
+
+  @@unique([teacher_id, group_id])
+}
+
+model Students {
+  id         Int      @id @default(autoincrement())
+  branch_id  Int
+  phone      String
+  email      String
+  fullname   String
+  birthdate  DateTime
+  gender     Gender
+  photo      String?
+  password   String
+  created_by Int
+  status     Status   @default(active)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  branch          Branches         @relation(fields: [branch_id], references: [id])
+  staff           Staff            @relation(fields: [created_by], references: [id])
+  groupStudents   GroupStudents[]
+  attendances     Attendance[]
+  answerHomeworks AnswerHomework[]
+  checkHomeworks  CheckHomework[]
+
+  @@unique([branch_id, phone])
+}
+
+model GroupStudents {
+  id         Int      @id @default(autoincrement())
+  student_id Int
+  group_id   Int
+  branch_id  Int
+  status     Status   @default(active)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  branch  Branches @relation(fields: [branch_id], references: [id])
+  group   Groups   @relation(fields: [group_id], references: [id])
+  student Students @relation(fields: [student_id], references: [id])
+
+  @@unique([student_id, group_id])
+}
+
+model Lesson {
+  id         Int      @id @default(autoincrement())
+  branch_id  Int
+  group_id   Int
+  teacher_id Int?
+  admin_id   Int?
+  name       String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  branch  Branches  @relation(fields: [branch_id], references: [id])
+  group   Groups    @relation(fields: [group_id], references: [id])
+  teacher Teachers? @relation(fields: [teacher_id], references: [id])
+  admin   Staff?    @relation(fields: [admin_id], references: [id])
+
+  @@map("lessons")
+}
+
+model Attendance {
+  id         Int      @id @default(autoincrement())
+  branch_id  Int
+  lesson_id  Int
+  group_id   Int
+  teacher_id Int?
+  admin_id   Int?
+  student_id Int
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  branch  Branches  @relation(fields: [branch_id], references: [id])
+  group   Groups    @relation(fields: [group_id], references: [id])
+  student Students  @relation(fields: [student_id], references: [id])
+  teacher Teachers? @relation(fields: [teacher_id], references: [id])
+  admin   Staff?    @relation(fields: [admin_id], references: [id])
+
+  @@map("attendances")
+}
+
+model Homework {
+  id          Int     @id @default(autoincrement())
+  branch_id   Int
+  lesson_id   Int
+  teacher_id  Int?
+  admin_id    Int?
+  description String
+  file        String?
+
+  branch          Branches         @relation(fields: [branch_id], references: [id])
+  teacher         Teachers?        @relation(fields: [teacher_id], references: [id])
+  admin           Staff?           @relation(fields: [admin_id], references: [id])
+  answerHomeworks AnswerHomework[]
+  checkHomeworks  CheckHomework[]
+
+  @@map("homeworks")
+}
+
+model AnswerHomework {
+  id             Int            @id @default(autoincrement())
+  branch_id      Int
+  homework_id    Int
+  student_id     Int
+  description    String
+  homeworkStatus HomeworkStatus @default(pending)
+  file           String?
+
+  branch   Branches @relation(fields: [branch_id], references: [id])
+  student  Students @relation(fields: [student_id], references: [id])
+  homework Homework @relation(fields: [homework_id], references: [id])
+
+  @@map("answerHomework")
+}
+
+model CheckHomework {
+  id             Int            @id @default(autoincrement())
+  branch_id      Int
+  homework_id    Int
+  student_id     Int
+  teacher_id     Int
+  description    String
+  grade          Int
+  homeworkStatus HomeworkStatus
+  file String?
+
+  branch   Branches @relation(fields: [branch_id], references: [id])
+  student  Students @relation(fields: [student_id], references: [id])
+  homework Homework @relation(fields: [homework_id], references: [id])
+  teacher  Teachers @relation(fields: [teacher_id], references: [id])
+
+  @@map("checkHomework")
+}
